@@ -50,6 +50,10 @@ app.post('/api/requests',(req,res)=>{
  if(!active) return res.status(403).json({error:'Las solicitudes están desactivadas.'});
  const {videoId,title,table}=req.body;
  if(!videoId || !/^[a-zA-Z0-9_-]{11}$/.test(videoId)) return res.status(400).json({error:'Video de YouTube no válido.'});
+ const mesa = String(table || 'Sin mesa').slice(0,40);
+if (queue.filter(x => x.table === mesa).length >= 3) {
+  return res.status(429).json({error:'Tu mesa ya tiene 3 canciones pendientes. Espera a que suene una.'});
+}
  const item={id:nextId++,videoId,title:String(title||'Video de YouTube').slice(0,120),table:String(table||'Sin mesa').slice(0,40),requestedAt:new Date().toISOString()};
  queue.push(item);res.status(201).json(item);
 });
