@@ -353,7 +353,14 @@ function ScreenApp() {
       playlist.current = settings.backupPlaylistId || '';
       player.current = new YT.Player(host.current, {
         width: '100%', height: '100%',
-        playerVars: { autoplay: 0, controls: 0, rel: 0, playsinline: 1, modestbranding: 1 },
+        playerVars: {
+  autoplay: 0,
+  controls: 0,
+  rel: 0,
+  playsinline: 1,
+  modestbranding: 1,
+  origin: window.location.origin
+},
         events: {
           onReady: () => { ready.current = true; refresh(); },
           onStateChange: e => {
