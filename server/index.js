@@ -59,6 +59,20 @@ if (queue.filter(x => x.table === mesa).length >= 3) {
 });
 app.post('/api/next',(_req,res)=>{if(current) history.unshift({...current,playedAt:new Date().toISOString()});current=queue.shift()||null;res.json({current,queue});});
 app.post('/api/remove',(req,res)=>{queue=queue.filter(x=>x.id!==Number(req.body.id));res.json({queue});});
+app.post('/api/reorder', (req, res) => {
+  const { id, direction } = req.body;
+  const index = queue.findIndex(x => x.id === Number(id));
+
+  if (index === -1) return res.status(404).json({ error: 'Canción no encontrada' });
+
+  const newIndex = direction === 'up' ? index - 1 : index + 1;
+
+  if (newIndex < 0 || newIndex >= queue.length) return res.json({ queue });
+
+  [queue[index], queue[newIndex]] = [queue[newIndex], queue[index]];
+
+  res.json({ queue });
+});
 app.post('/api/clear',(_req,res)=>{queue=[];res.json({queue});});
 app.get('/api/search',async(req,res)=>{
  const q=String(req.query.q||'').trim(); if(!q) return res.json({items:[]});
