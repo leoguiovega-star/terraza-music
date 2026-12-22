@@ -266,7 +266,15 @@ const tableFromQr = new URLSearchParams(window.location.search).get('mesa');
         {playerMessage && <p className="message player-message">{playerMessage}</p>}
       <section className="backup-config"><h3>Música de respaldo</h3><p>Agrega una playlist de YouTube para que suene cuando no haya solicitudes de clientes.</p><form onSubmit={e => { e.preventDefault(); saveBackupPlaylist(); }}><input value={playlistInput} onChange={e => setPlaylistInput(e.target.value)} placeholder="Pega el enlace o ID de tu playlist de YouTube" /><button disabled={savingPlaylist}>{savingPlaylist ? 'Guardando...' : 'Guardar playlist'}</button></form><small>{backupPlaylistId ? 'Playlist configurada.' : 'Aún no hay playlist configurada.'}</small>{playlistStatus && <p className="message">{playlistStatus}</p>}<button className="start-backup" onClick={startMusic}>Iniciar música</button></section>
       <div className="queuehead"><h3>Fila de canciones ({state.queue.length})</h3><button className="clear" onClick={() => action('clear')}><Trash2 size={15} /> Vaciar fila</button></div>
-      {state.queue.length ? state.queue.map((v, i) => <div className="queueitem" key={v.id}><strong>{i + 1}</strong><div><b>{v.title}</b><small>{v.table}</small></div><button onClick={() => action('remove', { id: v.id })}><Trash2 size={16} /></button></div>) : <p className="muted">La fila está vacía.</p>}
+      {state.queue.length ? state.queue.map((v, i) => (
+  <div className="queueitem" key={v.id}>
+    <strong>{i + 1}</strong>
+    <div><b>{v.title}</b><small>{v.table}</small></div>
+    <button onClick={() => action('reorder', { id: v.id, direction: 'up' })} disabled={i === 0}>⬆️</button>
+    <button onClick={() => action('reorder', { id: v.id, direction: 'down' })} disabled={i === state.queue.length - 1}>⬇️</button>
+    <button onClick={() => action('remove', { id: v.id })}><Trash2 size={15} /></button>
+  </div>
+)) : <p>La fila está vacía.</p>}
       <p className="footnote">Las solicitudes de clientes se reproducen en orden. Cuando la fila queda vacía, continúa la playlist de respaldo. La primera reproducción puede requerir pulsar Iniciar música por las restricciones de reproducción automática del navegador.</p>
     </main>
     <footer>TERRAZA MUSIC · Sistema de solicitudes musicales</footer>
