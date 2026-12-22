@@ -61,4 +61,14 @@ app.get('/api/search',async(req,res)=>{
  if(!process.env.YOUTUBE_API_KEY) return res.status(503).json({error:'Falta configurar la clave de YouTube Data API. Puedes pegar un enlace de YouTube en el campo de solicitud.'});
  try { const url=new URL('https://www.googleapis.com/youtube/v3/search');url.search=new URLSearchParams({part:'snippet',type:'video',maxResults:'8',q,key:process.env.YOUTUBE_API_KEY});const r=await fetch(url);const data=await r.json();if(!r.ok) return res.status(r.status).json({error:data.error?.message||'Error buscando en YouTube.'});res.json({items:(data.items||[]).map(v=>({videoId:v.id.videoId,title:v.snippet.title,channel:v.snippet.channelTitle,thumbnail:v.snippet.thumbnails?.medium?.url}))}); } catch {res.status(500).json({error:'No se pudo consultar YouTube.'});}
 });
+const clientDistPath = path.resolve(
+  path.dirname(fileURLToPath(import.meta.url)),
+  '../client/dist'
+);
+
+app.use(express.static(clientDistPath));
+
+app.get('*', (req, res) => {
+  res.sendFile(path.join(clientDistPath, 'index.html'));
+});
 app.listen(process.env.PORT||3001,()=>console.log(`TERRAZA MUSIC API lista en http://localhost:${process.env.PORT||3001}`));
