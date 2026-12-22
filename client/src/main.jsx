@@ -221,7 +221,9 @@ const tableFromQr = new URLSearchParams(window.location.search).get('mesa');
     </header>
     <nav>
       <button className={tab === 'cliente' ? 'selected' : ''} onClick={() => setTab('cliente')}>Pedir canción</button>
-      <button className={tab === 'dj' ? 'selected' : ''} onClick={() => setTab('dj')}>Cabina / DJ</button>
+      {!validTables.includes(tableFromQr) && (
+  <button className={tab === 'dj' ? 'selected' : ''} onClick={() => setTab('dj')}>Cabina / DJ</button>
+)}
     </nav>
 
     <main className={'client ' + (tab === 'cliente' ? '' : 'panel-hidden')}>
