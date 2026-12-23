@@ -371,7 +371,7 @@ function ScreenApp() {
             if (e.data === YT.PlayerState.PLAYING) { setMessage('Reproduciendo.'); reportStatus(modeRef.current, false, 'Reproduciendo'); }
             if (e.data === YT.PlayerState.PAUSED) { setMessage('En pausa.'); reportStatus(modeRef.current, true, 'En pausa'); }
           },
-          onError: () => setMessage('YouTube no pudo reproducir este video.'),
+          onError: e => setMessage('Error de YouTube: ' + e.data),
           onAutoplayBlocked: () => setMessage('Pulsa ACTIVAR PANTALLA para habilitar el audio.')
         }
       });
