@@ -8,7 +8,7 @@ let youtubeApiPromise;
 
 function loadYouTubeApi() {
   if (window.YT?.Player) return Promise.resolve(window.YT);
-  if (!youtubeApiPromise) {
+  if (!youtubeApiPromise) { 
     youtubeApiPromise = new Promise((resolve, reject) => {
       const previousCallback = window.onYouTubeIframeAPIReady;
       window.onYouTubeIframeAPIReady = () => {
