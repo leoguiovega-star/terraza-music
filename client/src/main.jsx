@@ -360,7 +360,7 @@ function ScreenApp() {
   playsinline: 1,
   modestbranding: 1,
   origin: window.location.origin
-},
+}, 
         events: {
           onReady: () => { ready.current = true; refresh(); },
           onStateChange: e => {
