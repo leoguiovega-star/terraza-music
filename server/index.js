@@ -74,10 +74,110 @@ app.post('/api/reorder', (req, res) => {
   res.json({ queue });
 });
 app.post('/api/clear',(_req,res)=>{queue=[];res.json({queue});});
-app.get('/api/search',async(req,res)=>{
- const q=String(req.query.q||'').trim(); if(!q) return res.json({items:[]});
- if(!process.env.YOUTUBE_API_KEY) return res.status(503).json({error:'Falta configurar la clave de YouTube Data API. Puedes pegar un enlace de YouTube en el campo de solicitud.'});
- try { const url=new URL('https://www.googleapis.com/youtube/v3/search');url.search=new URLSearchParams({part:'snippet',type:'video',maxResults:'8',q,key:process.env.YOUTUBE_API_KEY});const r=await fetch(url);const data=await r.json();if(!r.ok) return res.status(r.status).json({error:data.error?.message||'Error buscando en YouTube.'});res.json({items:(data.items||[]).map(v=>({videoId:v.id.videoId,title:v.snippet.title,channel:v.snippet.channelTitle,thumbnail:v.snippet.thumbnails?.medium?.url}))}); } catch {res.status(500).json({error:'No se pudo consultar YouTube.'});}
+// Caché compartida de búsquedas de YouTube
+const SEARCH_CACHE_TTL = 12 * 60 * 60 * 1000; // 12 horas
+const SEARCH_CACHE_MAX = 300;
+
+const youtubeSearchCache = new Map();
+const youtubeSearchInFlight = new Map();
+
+app.get('/api/search', async (req, res) => {
+  const q = String(req.query.q || '').trim().replace(/\s+/g, ' ');
+
+  if (!q) return res.json({ items: [] });
+
+  if (!process.env.YOUTUBE_API_KEY) {
+    return res.status(503).json({
+      error: 'Falta configurar la clave de YouTube Data API.'
+    });
+  }
+
+  const cacheKey = q.toLowerCase();
+  let requestPromise;
+
+  // 1. Consultar caché
+  const cached = youtubeSearchCache.get(cacheKey);
+
+  if (cached && cached.expiresAt > Date.now()) {
+  console.log('CACHE HIT:', q);
+  return res.json({ items: cached.items });
+}
+
+  if (cached) {
+    youtubeSearchCache.delete(cacheKey);
+  }
+
+  try {
+    // 2. Reutilizar una búsqueda idéntica que esté en curso
+    requestPromise = youtubeSearchInFlight.get(cacheKey);
+
+    if (!requestPromise) {
+      requestPromise = (async () => {
+        const url = new URL(
+          'https://www.googleapis.com/youtube/v3/search'
+        );
+
+        url.search = new URLSearchParams({
+          part: 'snippet',
+          type: 'video',
+          maxResults: '8',
+          q,
+          key: process.env.YOUTUBE_API_KEY
+        });
+
+        const response = await fetch(url);
+        const data = await response.json();
+
+        if (!response.ok) {
+          const error = new Error(
+            data.error?.message || 'Error buscando en YouTube.'
+          );
+          error.status = response.status;
+          throw error;
+        }
+
+        const items = (data.items || []).map(v => ({
+          videoId: v.id.videoId,
+          title: v.snippet.title,
+          channel: v.snippet.channelTitle,
+          thumbnail: v.snippet.thumbnails?.medium?.url
+        }));
+
+        // 3. Guardar resultados durante 12 horas
+        if (
+          !youtubeSearchCache.has(cacheKey) &&
+          youtubeSearchCache.size >= SEARCH_CACHE_MAX
+        ) {
+          const oldestKey = youtubeSearchCache.keys().next().value;
+          if (oldestKey) youtubeSearchCache.delete(oldestKey);
+        }
+
+        youtubeSearchCache.set(cacheKey, {
+          items,
+          expiresAt: Date.now() + SEARCH_CACHE_TTL
+        });
+
+        return items;
+      })();
+
+      youtubeSearchInFlight.set(cacheKey, requestPromise);
+    }
+
+    const items = await requestPromise;
+    return res.json({ items });
+
+  } catch (error) {
+    return res.status(error.status || 500).json({
+      error: error.message || 'No se pudo consultar YouTube.'
+    });
+
+  } finally {
+    if (
+      youtubeSearchInFlight.get(cacheKey) === requestPromise
+    ) {
+      youtubeSearchInFlight.delete(cacheKey);
+    }
+  }
 });
 const clientDistPath = path.resolve(
   path.dirname(fileURLToPath(import.meta.url)),
