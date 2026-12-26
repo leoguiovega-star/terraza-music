@@ -29,14 +29,17 @@ function loadYouTubeApi() {
 
 function App() {
   const [tab, setTab] = useState('cliente');
-  const validTables = ['Terraza', 'Bar 1', 'Discoteca'].flatMap(
-  (zone, i) => Array.from(
-    { length: [15, 18, 15][i] },
-    (_, n) => `${zone} ${n + 1}`
-  )
-);
+  const validTables = [
+  ...Array.from({ length: 15 }, (_, i) => `Terraza ${i + 1}`),
+  ...Array.from({ length: 18 }, (_, i) => `Bar 1 ${i + 1}`),
+  ...Array.from({ length: 18 }, (_, i) => `Discoteca ${i + 1}`),
+  ...Array.from({ length: 3 }, (_, i) => `Barra ${i + 1}`)
+];
 
 const tableFromQr = new URLSearchParams(window.location.search).get('mesa');
+console.log('URL:', window.location.href);
+console.log('MESA RECIBIDA:', tableFromQr);
+console.log('MESA VÁLIDA:', validTables.includes(tableFromQr));
   const [state, setState] = useState({ active: false, queue: [], history: [], current: null });
   const [table, setTable] = useState(
   validTables.includes(tableFromQr) ? tableFromQr : 'Terraza 1'
